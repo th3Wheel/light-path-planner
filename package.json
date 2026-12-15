@@ -1,0 +1,35 @@
+{
+  "name": "light-path-planner",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Plan light strands on a house from photos. Built to one self-contained index.html.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm build"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.3",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "packageManager": "pnpm@10.28.0"
+}
