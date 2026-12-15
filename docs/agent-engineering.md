@@ -85,7 +85,7 @@ Publishing a new version of the claude.ai page, committing, pushing and opening 
 
 ## Environment
 
-Node 22.13 or newer (22.x from 22.13, or 24 and later) and pnpm 10 (the `packageManager` field in `package.json` pins the exact pnpm). Install pnpm through Corepack (bundled with Node) or your package manager, not a piped script.
+Node 22.13 or newer (22.x from 22.13, or 24 and later) and pnpm 10 (the `packageManager` field in `package.json` pins the exact pnpm). Install pnpm through Corepack or your package manager, not a piped script. Corepack ships with Node up to 24; from Node 25 it is not bundled, so install it first (`npm install -g corepack`) or install pnpm from your package manager.
 
 Setup, from the repo root:
 
