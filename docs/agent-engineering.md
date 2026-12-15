@@ -41,7 +41,7 @@ Trust boundaries: uploaded photos (`importFiles`), imported project files, accou
 | Decisions | Interfaces, build, WLED behavior, test approach | [decisions/](decisions/) |
 | Vocabulary | Naming, UI text, reviews | [glossary.md](glossary.md) |
 | Requirements and tracker | Planning, issue or PR work | GitHub Issues in `th3Wheel/light-path-planner` |
-| Checks | Verification | Static checks and build: `pnpm check` ([Environment](#environment)). Behavioral tests: none yet; planned by [ADR-0003](decisions/0003-vitest-and-playwright.md) |
+| Checks | Verification | Static checks, build and unit tests: `pnpm check`; E2E desktop + 390×844 touch suite: `pnpm test:e2e` ([Environment](#environment), [ADR-0003](decisions/0003-vitest-and-playwright.md)) |
 | WLED behavior | Anything that produces WLED settings or JSON | WLED source at tag `v16.0.1`: `wled00/const.h`, `FX.h`, `FX_fcn.cpp`, `bus_manager.cpp`, `bus_wrapper.h`, `json.cpp`, `wled.cpp`, `data/settings_leds.htm` ([ADR-0002](decisions/0002-target-wled-16-0-1.md)); kno.wled.ge for user-facing docs |
 | Environment | Building or running locally | [Environment](#environment) below |
 
@@ -50,7 +50,7 @@ Trust boundaries: uploaded photos (`importFiles`), imported project files, accou
 | ID | Rule | Disposition |
 |---|---|---|
 | LPP-STD-001 | Source is strict TypeScript, checked by ESLint (typescript-eslint inside the ESLint config; no plugins that need their own config files) and formatted by Prettier; the build emits one self-contained `index.html` | Accepted ([ADR-0001](decisions/0001-single-file-page-built-from-typescript.md)); met by the TypeScript source in `src/` (`pnpm check`) |
-| LPP-STD-002 | Pure logic has Vitest unit or property tests; key journeys have Playwright E2E tests with stable test IDs, including a phone-size touch run | Accepted ([ADR-0003](decisions/0003-vitest-and-playwright.md)); no tests exist yet |
+| LPP-STD-002 | Pure logic has Vitest unit or property tests; key journeys have Playwright E2E tests with stable test IDs, including a phone-size touch run | Accepted ([ADR-0003](decisions/0003-vitest-and-playwright.md)); met by `tests/unit/`, `tests/e2e/`, and `tests/test-ids.json` (`pnpm test`, `pnpm test:e2e`) |
 | LPP-STD-003 | WLED limits and settings advice cite the WLED source tag they were checked against | Accepted ([ADR-0002](decisions/0002-target-wled-16-0-1.md)) |
 
 Proposed rules (not active until accepted):
@@ -61,11 +61,8 @@ Proposed rules (not active until accepted):
 
 ## Verification
 
-Static checks exist (`pnpm check`: strict typecheck, ESLint, Prettier, build). Gap: no behavioral tests exist yet (ADR-0003 plans them).
-
-Proposed interim practice for behavior, until ADR-0003 is implemented:
-
-- Drive the page with scripted headless Chrome at desktop size and at 390×844 with touch, and record each script and its result in the task report.
+- `pnpm check`: strict typecheck, ESLint, Prettier format check, production build, and Vitest unit/property tests (including WLED 16.0.1 `ledMemory` boundary cases and the `tests/test-ids.json` catalog duplicate/missing check).
+- `pnpm test:e2e`: Playwright E2E journey and regression tests across desktop (`1280×800`) and phone touch (`390×844`, `hasTouch: true`).
 - Check WLED-facing output against the source tag in ADR-0002.
 
 Gap: paths that need the claude.ai host (`window.claude.use` for `db`, `user`, `assets`, `downloads` and `sample`) don't run outside claude.ai. There, the page falls back to IndexedDB only, with no downloads and no Claude suggestions. Verifying those paths needs the published page or a mock of the host API; no procedure exists yet.
@@ -102,7 +99,9 @@ Command catalog (`package.json` scripts, run from the repo root):
 | `pnpm typecheck` | `tsc --noEmit` under strict TypeScript (`tsconfig.json`) |
 | `pnpm lint` | ESLint with typescript-eslint inside `eslint.config.js` (type-checked rules) |
 | `pnpm format` / `pnpm format:check` | Prettier write / check (the page template and docs are excluded; see `.prettierignore`) |
-| `pnpm check` | typecheck, lint, format check and build, in that order |
+| `pnpm test` / `pnpm test:watch` | Vitest unit, property, and test-ID catalog tests (`tests/unit/`) |
+| `pnpm test:e2e` | Playwright E2E journey and regression tests (`tests/e2e/`) at desktop and 390×844 touch |
+| `pnpm check` | typecheck, lint, format check, build, and Vitest unit tests, in that order |
 
 Publishing the page means uploading `dist/index.html`; that needs the user's authorization for the task. The undo mechanisms are unchanged: git history for source and the published page's version history for the live page.
 

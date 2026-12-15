@@ -1,4 +1,6 @@
 dist
+test-results
+playwright-report
 pnpm-lock.yaml
 # HTML template and docs keep their hand-written layout
 index.html
