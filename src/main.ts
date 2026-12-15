@@ -245,10 +245,12 @@ async function listProjects(): Promise<Project[]> {
 let projCache: { id: string; name: string; updated: number }[] = [];
 async function refreshProjList(): Promise<void> {
   if (!P) return;
-  const cur0 = P;
-  projCache = (await listProjects()).map((p) => ({ id: p.id, name: p.name, updated: p.updated }));
-  if (!projCache.find((p) => p.id === cur0.id))
-    projCache.unshift({ id: cur0.id, name: cur0.name, updated: cur0.updated });
+  const list = await listProjects();
+  const active = P;
+  if (!active) return;
+  projCache = list.map((p) => ({ id: p.id, name: p.name, updated: p.updated }));
+  if (!projCache.find((p) => p.id === active.id))
+    projCache.unshift({ id: active.id, name: active.name, updated: active.updated });
   $('#projSel').innerHTML = projCache
     .map(
       (p) =>
