@@ -1,0 +1,40 @@
+name: Open PR for claude branches
+
+# Opens a draft PR for each pushed claude/* branch using the built-in
+# GITHUB_TOKEN, so the PR author is github-actions[bot] and the repository
+# owner can review and approve it. Needs the repository setting
+# "Allow GitHub Actions to create and approve pull requests".
+
+on:
+  push:
+    branches:
+      - 'claude/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  open-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Open a draft PR if none is open for this branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          open=$(gh pr list --head "$BRANCH" --base "$BASE" --state open --json number --jq 'length')
+          if [ "$open" != "0" ]; then
+            echo "A PR is already open for $BRANCH"
+            exit 0
+          fi
+          title=$(git log -1 --format=%s)
+          git log -1 --format=%b | grep -v -e '^Co-Authored-By:' -e '^Claude-Session:' > "$RUNNER_TEMP/body.md" || true
+          gh pr create --draft --base "$BASE" --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"

@@ -83,6 +83,8 @@ These apply as the user's standing instructions. The authoritative versions are 
 
 Publishing a new version of the claude.ai page, committing, pushing and opening PRs each need the user's authorization for that task.
 
+PRs for `claude/*` branches are opened by the workflow in `.github/workflows/open-pr.yml` with the built-in `GITHUB_TOKEN`, so the PR author is `github-actions[bot]` and the repository owner can approve them. It needs the repository setting "Allow GitHub Actions to create and approve pull requests"; to undo it, delete the workflow file.
+
 ## Environment
 
 Node 22.13 or newer (22.x from 22.13, or 24 and later) and pnpm 10 (the `packageManager` field in `package.json` pins the exact pnpm). Install pnpm through Corepack or your package manager, not a piped script. Corepack ships with Node up to 24; from Node 25 it is not bundled, so install it first (`npm install -g corepack`) or install pnpm from your package manager.
