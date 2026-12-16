@@ -20,7 +20,14 @@ step bundles it into the single self-contained `index.html` that is published.
 - The published artifact stays one file; the source does not have to be.
 - Converting the current `index.html` is separate, scoped work. Until then the code does not
   meet LPP-STD-001.
-- The build tool and package manager are still to be chosen (see the guide's Pending list).
+- The build tool and package manager were chosen on 2026-12-15 (see Update below).
+
+## Update, 2026-12-15
+
+The user chose Vite with `vite-plugin-singlefile` as the build tool and pnpm as the package manager. The root
+`index.html` is now the page template (markup and CSS); the source is in `src/`, and `pnpm build` emits the
+single published file, `dist/index.html`. Reasons: Vitest (ADR-0003) runs on Vite, so one toolchain serves the
+build and the tests, and the plugin is the standard way to inline a Vite bundle into one HTML file.
 
 ## Alternatives considered
 
