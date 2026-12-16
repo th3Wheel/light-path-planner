@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   open-pr:
+    if: startsWith(github.ref, 'refs/heads/claude/')
     runs-on: ubuntu-latest
     steps:
       - name: Open a draft PR if none is open for this branch
