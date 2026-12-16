@@ -11,7 +11,7 @@ photos, sets a scale, and the tool orders the runs to keep unlit jumper wire sho
 power feeds, sizes supplies, and produces WLED segment numbering and JSON. It is published as
 a single self-contained claude.ai page (see [ADR-0001](decisions/0001-single-file-page-built-from-typescript.md)).
 
-### Codebase map (observed 2026-12-11)
+### Codebase map (observed 2026-12-11, updated 2026-12-16 for the TypeScript conversion)
 
 Markup and CSS are in the root `index.html`; code is in `src/`. Find areas by function name; line numbers drift. Pure logic (no DOM) is in the modules named below and is what ADR-0003's unit tests will import; DOM code is in `src/main.ts`.
 

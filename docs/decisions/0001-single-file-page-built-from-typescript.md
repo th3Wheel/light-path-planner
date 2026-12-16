@@ -18,8 +18,8 @@ step bundles it into the single self-contained `index.html` that is published.
 ## Consequences
 
 - The published artifact stays one file; the source does not have to be.
-- Converting the current `index.html` is separate, scoped work. Until then the code does not
-  meet LPP-STD-001.
+- Converting the original `index.html` was separate, scoped work. It is done (see Update below),
+  and the code meets LPP-STD-001.
 - The build tool and package manager were chosen on 2026-12-15 (see Update below).
 
 ## Update, 2026-12-15
