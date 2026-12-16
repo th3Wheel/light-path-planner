@@ -95,11 +95,14 @@ test('[LPP-REG-003] opening a select right after editing an input does not detac
   const nameInput = firstRun.locator('input[data-f="name"]');
   const kindSelect = firstRun.locator('select[data-f="kind"]');
 
+  const originalSelect = await kindSelect.elementHandle();
+  if (!originalSelect) throw new Error('Run kind select was not found');
+
   await nameInput.fill('Porch Trim');
   await activate(kindSelect, testInfo);
 
-  // The select must still be connected and focused so the user can pick an option.
-  const isConnectedAndFocused = await kindSelect.evaluate(
+  // The original select must remain connected and focused.
+  const isConnectedAndFocused = await originalSelect.evaluate(
     (el) => el.isConnected && document.activeElement === el,
   );
   expect(isConnectedAndFocused).toBe(true);
