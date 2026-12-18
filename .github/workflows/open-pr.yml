@@ -46,6 +46,8 @@ jobs:
             csha=$(gh api "repos/$REPO/branches/$cand" --jq .commit.sha 2>/dev/null) || continue
             read -r st ahead < <(gh api "repos/$REPO/compare/$csha...$SHA" --jq '[.status,.ahead_by]|@tsv')
             [ "$st" = ahead ] || continue
+            parent_pr=$(gh pr list --repo "$REPO" --head "$cand" --state open --json number --jq '.[0].number // empty')
+            [ -n "$parent_pr" ] || continue
             inbase=$(gh api "repos/$REPO/compare/$DEFAULT_BASE...$csha" --jq .ahead_by)
             [ "$inbase" -gt 0 ] || continue
             if [ "$ahead" -lt "$best" ]; then best=$ahead; BASE=$cand; fi
