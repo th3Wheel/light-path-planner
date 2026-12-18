@@ -1,6 +1,6 @@
 # Light path planner: project workflow guide
 
-Scope: this repository, `th3Wheel/light-path-planner` (private). Source is strict TypeScript in `src/`; the root `index.html` is the page template (markup and CSS) and `pnpm build` emits the published single file, `dist/index.html`.
+Scope: this repository, `th3Wheel/light-path-planner` (public). Source is strict TypeScript in `src/`; the root `index.html` is the page template (markup and CSS) and `pnpm build` emits the published single file, `dist/index.html`.
 Purpose: find the current project authorities before planning, implementing, verifying or reviewing.
 This guide grants no permission to run commands, publish, commit or push.
 
@@ -83,7 +83,7 @@ These apply as the user's standing instructions. The authoritative versions are 
 
 Publishing a new version of the claude.ai page, committing, pushing and opening PRs each need the user's authorization for that task.
 
-PRs for `claude/*` branches are opened by the workflow in `.github/workflows/open-pr.yml` with the built-in `GITHUB_TOKEN`, so the PR author is `github-actions[bot]` and the repository owner can approve them. It needs the repository setting "Allow GitHub Actions to create and approve pull requests"; to undo it, delete the workflow file.
+PRs for `claude/*` branches are opened by the workflow in `.github/workflows/open-pr.yml` with the built-in `GITHUB_TOKEN`, so the PR author is `github-actions[bot]` and the repository owner can approve them. It needs the repository setting "Allow GitHub Actions to create and approve pull requests". That setting applies to every workflow in the repository, and a workflow runs from the commit that was pushed, so anyone who can push a `claude/*` branch can change what the token does. To undo this, delete the workflow file and switch the setting off in Settings → Actions → General.
 
 ## Environment
 
@@ -135,7 +135,7 @@ Workflow selection: Default for matching tasks (selected by the user, 2026-12-11
 
 | Practice | Disposition | Source or decision | Scope and rationale |
 |---|---|---|---|
-| Project home: private GitHub repo `th3Wheel/light-path-planner` | Accepted | User choice, 2026-12-11; created 2026-12-12 | Lets the standing commit, PR, worktree and issue conventions apply |
+| Project home: public GitHub repo `th3Wheel/light-path-planner` | Accepted | User choice, 2026-12-11; created 2026-12-12 | Lets the standing commit, PR, worktree and issue conventions apply |
 | Strongly typed code and a respected linter, everywhere | Established | User's standing instruction (saved in Claude, outside the repo) | Governs the build and tooling choices below |
 | ESLint with no extra plugins that need their own config files; Prettier alongside ESLint | Established | User's standing instruction | Governs LPP-STD-001's tooling |
 | TypeScript + ESLint + Prettier, one-file build | Accepted | [ADR-0001](decisions/0001-single-file-page-built-from-typescript.md) | The mechanism that meets the rules above while keeping single-page publishing |
@@ -149,7 +149,7 @@ Workflow selection: Default for matching tasks (selected by the user, 2026-12-11
 | Undo mechanism: git history for source and docs; the published page's version history for the live page | Accepted | Setup, 2026-12-11; repo created 2026-12-12 | Both kept |
 | Installs through a package manager or signed installer | Established | User's standing instruction | Applied: dependencies install with pnpm from the lockfile |
 | pnpm and Vite with vite-plugin-singlefile | Accepted | User choice, 2026-12-15; recorded in [ADR-0001](decisions/0001-single-file-page-built-from-typescript.md) | Package manager and one-file build tool for LPP-STD-001; Vitest (ADR-0003) runs on Vite |
-| No MAC addresses or real network data in public repos | Established | User's standing instruction | The repo is private; still applies to anything made public |
+| No MAC addresses or real network data in public repos | Established | User's standing instruction | The repo is public, so this applies to everything committed here |
 | Test identity: stable IDs, separate from acceptance-criterion IDs | Established | Shared workflow contract | Applies to all E2E and material regression tests |
 | Test ID catalog and duplicate/missing check | Proposed | No adoption decision | Mechanism to add with the ADR-0003 test setup |
 | Interim scripted headless-browser verification | Proposed | No adoption decision | See [Verification](#verification); until ADR-0003 is implemented |
