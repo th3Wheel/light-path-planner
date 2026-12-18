@@ -1,0 +1,44 @@
+name: lock-regen
+
+# One-shot: regenerate .github/workflows/actions.lock on the runner (GraphQL and cross-repo API reads work there)
+# and commit only the lockfile back to this branch. Runs only when this file itself changes. Delete it after it runs.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/lock-regen.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lock-regen-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  regen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.ref_name }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Regenerate the lockfile and push it
+        run: |
+          set -euo pipefail
+          gh repo clone "$REPO" work -- --branch "$BRANCH" --depth 20
+          cd work
+          [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "branch moved since this run was triggered; not regenerating"; exit 0; }
+          gh extension install github/gh-actions-lock
+          # lock the other workflows, not this temporary one
+          rm .github/workflows/lock-regen.yml
+          gh actions-lock
+          git checkout -- .github/workflows/lock-regen.yml
+          git status --short
+          if git diff --quiet -- .github/workflows/actions.lock; then echo "lockfile already up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/workflows/actions.lock
+          git commit -m "ci: regenerate actions.lock" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01TLmDXEHUgudnPaPZamCVc8"
+          git push origin "HEAD:$BRANCH"
