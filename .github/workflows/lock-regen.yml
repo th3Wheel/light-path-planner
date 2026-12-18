@@ -27,6 +27,7 @@ jobs:
       - name: Regenerate the lockfile and push it
         run: |
           set -euo pipefail
+          gh auth setup-git
           gh repo clone "$REPO" work -- --branch "$BRANCH" --depth 20
           cd work
           [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "branch moved since this run was triggered; not regenerating"; exit 0; }
