@@ -41,7 +41,7 @@ Trust boundaries: uploaded photos (`importFiles`), imported project files, accou
 | Decisions | Interfaces, build, WLED behavior, test approach | [decisions/](decisions/) |
 | Vocabulary | Naming, UI text, reviews | [glossary.md](glossary.md) |
 | Requirements and tracker | Planning, issue or PR work | GitHub Issues in `th3Wheel/light-path-planner` |
-| Checks | Verification | Static checks and build: `pnpm check` ([Environment](#environment)). Behavioral tests: none yet; planned by [ADR-0003](decisions/0003-vitest-and-playwright.md) |
+| Checks | Verification | Static checks, unit tests and build: `pnpm check` ([Environment](#environment)). Playwright E2E tests: none yet; planned by [ADR-0003](decisions/0003-vitest-and-playwright.md) |
 | WLED behavior | Anything that produces WLED settings or JSON | WLED source at tag `v16.0.1`: `wled00/const.h`, `FX.h`, `FX_fcn.cpp`, `bus_manager.cpp`, `bus_wrapper.h`, `json.cpp`, `wled.cpp`, `data/settings_leds.htm` ([ADR-0002](decisions/0002-target-wled-16-0-1.md)); kno.wled.ge for user-facing docs |
 | Environment | Building or running locally | [Environment](#environment) below |
 
@@ -50,7 +50,7 @@ Trust boundaries: uploaded photos (`importFiles`), imported project files, accou
 | ID | Rule | Disposition |
 |---|---|---|
 | LPP-STD-001 | Source is strict TypeScript, checked by ESLint (typescript-eslint inside the ESLint config; no plugins that need their own config files) and formatted by Prettier; the build emits one self-contained `index.html` | Accepted ([ADR-0001](decisions/0001-single-file-page-built-from-typescript.md)); met by the TypeScript source in `src/` (`pnpm check`) |
-| LPP-STD-002 | Pure logic has Vitest unit or property tests; key journeys have Playwright E2E tests with stable test IDs, including a phone-size touch run | Accepted ([ADR-0003](decisions/0003-vitest-and-playwright.md)); no tests exist yet |
+| LPP-STD-002 | Pure logic has Vitest unit or property tests; key journeys have Playwright E2E tests with stable test IDs, including a phone-size touch run | Accepted ([ADR-0003](decisions/0003-vitest-and-playwright.md)); partly met: Vitest unit and property tests exist, Playwright E2E tests are pending |
 | LPP-STD-003 | WLED limits and settings advice cite the WLED source tag they were checked against | Accepted ([ADR-0002](decisions/0002-target-wled-16-0-1.md)) |
 
 Proposed rules (not active until accepted):
@@ -61,9 +61,9 @@ Proposed rules (not active until accepted):
 
 ## Verification
 
-Static checks exist (`pnpm check`: strict typecheck, ESLint, Prettier, build). Gap: no behavioral tests exist yet (ADR-0003 plans them).
+Static checks exist (`pnpm check`: strict typecheck, ESLint, Prettier, Vitest unit tests, build). Gap: no end-to-end tests exist yet (ADR-0003 plans them).
 
-Proposed interim practice for behavior, until ADR-0003 is implemented:
+Proposed interim practice for behavior, until the ADR-0003 E2E tests exist:
 
 - Drive the page with scripted headless Chrome at desktop size and at 390×844 with touch, and record each script and its result in the task report.
 - Check WLED-facing output against the source tag in ADR-0002.
@@ -151,7 +151,7 @@ Workflow selection: Default for matching tasks (selected by the user, 2026-12-11
 | pnpm and Vite with vite-plugin-singlefile | Accepted | User choice, 2026-12-15; recorded in [ADR-0001](decisions/0001-single-file-page-built-from-typescript.md) | Package manager and one-file build tool for LPP-STD-001; Vitest (ADR-0003) runs on Vite |
 | No MAC addresses or real network data in public repos | Established | User's standing instruction | The repo is public, so this applies to everything committed here |
 | Test identity: stable IDs, separate from acceptance-criterion IDs | Established | Shared workflow contract | Applies to all E2E and material regression tests |
-| Test ID catalog and duplicate/missing check | Proposed | No adoption decision | Mechanism to add with the ADR-0003 test setup |
+| Test ID catalog and duplicate/missing check | Proposed | No adoption decision | Implemented as test LPP-T-CAT-001 in the Vitest suite; adoption as a rule is still undecided |
 | Interim scripted headless-browser verification | Proposed | No adoption decision | See [Verification](#verification); until ADR-0003 is implemented |
 | Input normalization rule | Proposed | No adoption decision | Matches current code; would make it a review check |
 | No silent catches | Proposed | No adoption decision | 13 empty catch blocks observed: 11 in storage and startup, plus one each in `render` and `exportJson` |

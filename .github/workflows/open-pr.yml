@@ -44,11 +44,12 @@ jobs:
           BASE="$DEFAULT_BASE"; best=999999
           for cand in $(gh api "repos/$REPO/branches?per_page=100" --paginate --jq '.[].name' | grep '^claude/' | grep -vxF "$BRANCH" | head -n 30); do
             csha=$(gh api "repos/$REPO/branches/$cand" --jq .commit.sha 2>/dev/null) || continue
-            read -r st ahead < <(gh api "repos/$REPO/compare/$csha...$SHA" --jq '[.status,.ahead_by]|@tsv')
+            cmp=$(gh api "repos/$REPO/compare/$csha...$SHA" --jq '[.status,.ahead_by]|@tsv' 2>/dev/null) || continue
+            read -r st ahead <<< "$cmp"
             [ "$st" = ahead ] || continue
-            parent_pr=$(gh pr list --repo "$REPO" --head "$cand" --state open --json number --jq '.[0].number // empty')
+            parent_pr=$(gh pr list --repo "$REPO" --head "$cand" --state open --json number --jq '.[0].number // empty' 2>/dev/null) || continue
             [ -n "$parent_pr" ] || continue
-            inbase=$(gh api "repos/$REPO/compare/$DEFAULT_BASE...$csha" --jq .ahead_by)
+            inbase=$(gh api "repos/$REPO/compare/$DEFAULT_BASE...$csha" --jq .ahead_by 2>/dev/null) || continue
             [ "$inbase" -gt 0 ] || continue
             if [ "$ahead" -lt "$best" ]; then best=$ahead; BASE=$cand; fi
           done

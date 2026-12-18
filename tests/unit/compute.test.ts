@@ -66,7 +66,7 @@ describe('compute (hand-calculated expectations)', () => {
             ),
           ]),
         ],
-        { ...base, ledsPerPin: 100000 },
+        { ...base, ledsPerPin: 2048 },
       ),
     );
     expect(c.leds).toBe(5000);
@@ -105,7 +105,7 @@ describe('compute (hand-calculated expectations)', () => {
             ),
           ]),
         ],
-        { ...base, ledsPerPin: 5000 },
+        { ...base, ledsPerPin: 2048 },
       ),
     );
     expect(c.outs[0]?.len).toBe(2100);
@@ -160,7 +160,7 @@ describe('compute (hand-calculated expectations)', () => {
                   lens.map((ft, i) => line(`r${i}`, ft, i * 5)),
                 ),
               ],
-              { ...base, ledsPerPin: 100000 },
+              { ...base, ledsPerPin: 2048 },
             ),
           );
           let at = 0;
