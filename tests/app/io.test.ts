@@ -13,11 +13,11 @@ const status = (): string => q('#status').textContent ?? '';
 const readStore = (store: string): Promise<unknown[]> =>
   new Promise((res, rej) => {
     const r = indexedDB.open('light-path-planner', 1);
-    r.onerror = () => rej(r.error);
+    r.onerror = () => rej(r.error ?? new Error('open failed'));
     r.onsuccess = () => {
       const t = r.result.transaction(store, 'readonly').objectStore(store).getAll();
       t.onsuccess = () => res(t.result as unknown[]);
-      t.onerror = () => rej(t.error);
+      t.onerror = () => rej(t.error ?? new Error('read failed'));
     };
   });
 
