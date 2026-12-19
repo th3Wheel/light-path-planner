@@ -32,7 +32,7 @@ describe('compute (hand-calculated expectations)', () => {
     const c = only(project([view('v', [line('a', 10)])], base));
     expect(c.leds).toBe(40);
     expect(c.segs).toEqual([{ n: 'a', start: 0, stop: 40 }]);
-    expect(c.outs.length).toBe(1);
+    expect(c.outs).toHaveLength(1);
   });
 
   it('LPP-T-CMP-002 power: 40 LEDs at 20 mA is 0.8 A, 9.6 W at 12 V, on a 5 A supply with 4200 mA budget', () => {
@@ -136,7 +136,7 @@ describe('compute (hand-calculated expectations)', () => {
     const r = compute(
       project([view('a', [line('x', 10)]), view('b', [line('y', 10)], { newCtrl: true })], base),
     );
-    expect(r.ctrls.length).toBe(2);
+    expect(r.ctrls).toHaveLength(2);
   });
 
   it('LPP-T-CMP-010 two photos on one controller continue the numbering', () => {
@@ -206,6 +206,6 @@ describe('segJson', () => {
   it('LPP-T-SEG-002 the limit is the smaller of maxSeg and the board (ESP8266 allows 16)', () => {
     const p = project([view('v', [line('a', 10)])], { ...base, maxSeg: 32, board: 'esp8266' });
     const seg = (JSON.parse(segJson(only(p), p.settings)) as { seg: unknown[] }).seg;
-    expect(seg.length).toBe(16);
+    expect(seg).toHaveLength(16);
   });
 });

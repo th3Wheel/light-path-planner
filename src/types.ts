@@ -95,7 +95,7 @@ export interface View {
   w: number;
   h: number;
   sample?: boolean;
-  asset?: string | undefined;
+  asset?: string;
   newCtrl: boolean;
   linkFt?: number | null;
   cal: Calibration | null;

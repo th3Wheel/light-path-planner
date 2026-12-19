@@ -12,7 +12,7 @@ const ESCAPES: Record<string, string> = {
  * Coerce an untrusted value (imported file, storage, model output) to text exactly as `String()` does,
  * so an object becomes "[object Object]" rather than being rejected.
  */
-export const toText = (x: unknown): string => String(x);
+export const toText = String;
 
 /** Escape text for use in HTML. Every user string reaches HTML through this or `textContent`. */
 export const esc = (s: unknown): string =>
@@ -24,6 +24,6 @@ export const uid = (): string =>
 export const dist = (a: Pt, b: Pt): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export const fmt = (x: number | null | undefined, d = 0): string =>
-  x == null || !isFinite(x)
+  x == null || !Number.isFinite(x)
     ? '–'
     : Number(x).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d });

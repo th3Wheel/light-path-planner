@@ -27,8 +27,8 @@ export function normSettings(o: unknown): Settings {
   const s = { ...d, ...(o && typeof o === 'object' ? o : {}) };
   for (const k of Object.keys(NUMS) as NumKey[]) {
     const [lo, hi] = NUMS[k];
-    let n = parseFloat(String(s[k]));
-    if (!isFinite(n)) n = d[k];
+    let n = Number.parseFloat(String(s[k]));
+    if (!Number.isFinite(n)) n = d[k];
     s[k] = Math.min(hi, Math.max(lo, n));
   }
   if (![5, 12, 24].includes(s.volts)) s.volts = 12;

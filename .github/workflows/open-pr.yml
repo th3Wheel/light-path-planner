@@ -55,7 +55,7 @@ jobs:
           done
 
           # Sanitize agent text: printable ASCII only, no backticks/tildes (can't break out of the quote block), capped length.
-          clean() { LC_ALL=C tr -cd '[:print:]\n' | tr -d '`~' | cut -c1-"$1"; }
+          clean() { local max="$1"; LC_ALL=C tr -cd '[:print:]\n' | tr -d '`~' | cut -c1-"$max"; }
 
           msg=$(gh api "repos/$REPO/commits/$SHA" --jq .commit.message)
           headline=$(printf '%s\n' "$msg" | head -n1 | clean 72)

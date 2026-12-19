@@ -156,7 +156,7 @@ async function save(p: Project): Promise<void> {
         savedImgs.add(v.id);
       }
     }
-    await idb.put('projects', p.id, JSON.parse(JSON.stringify(p)) as unknown);
+    await idb.put('projects', p.id, structuredClone(p));
   } catch {
     local = false;
   }
@@ -249,7 +249,7 @@ async function refreshProjList(): Promise<void> {
   const active = P;
   if (!active) return;
   projCache = list.map((p) => ({ id: p.id, name: p.name, updated: p.updated }));
-  if (!projCache.find((p) => p.id === active.id))
+  if (!projCache.some((p) => p.id === active.id))
     projCache.unshift({ id: active.id, name: active.name, updated: active.updated });
   $('#projSel').innerHTML = projCache
     .map(
@@ -335,13 +335,13 @@ function fixCur(): void {
     const known = assetOf[v.id];
     if (!v.asset && known) v.asset = known;
   }
-  if (!p.views.find((v) => v.id === cur)) {
+  if (!p.views.some((v) => v.id === cur)) {
     cur = p.views[0]?.id || null;
     view.fitted = null;
     if (V()) fit();
   }
   const v = V();
-  if (v && !v.runs.find((r) => r.id === sel)) sel = null;
+  if (v && !v.runs.some((r) => r.id === sel)) sel = null;
   if (v) void loadImage(v);
 }
 
@@ -360,7 +360,10 @@ function sampleBlob(): Promise<Blob> {
   g.fillStyle = sky;
   g.fillRect(0, 0, W, H);
   let seed = 7;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
   g.fillStyle = '#c0caf5';
   for (let i = 0; i < 140; i++) {
     g.globalAlpha = 0.25 + rnd() * 0.6;
@@ -861,7 +864,7 @@ cv.addEventListener('pointerdown', (e) => {
   const [x, y] = sxy(e);
   ptrs.set(e.pointerId, [x, y]);
   if (ptrs.size === 2) {
-    if (gest && gest.k === 'drag' && gest.snapped) commit();
+    if (gest?.k === 'drag' && gest.snapped) commit();
     const [a, b] = [...ptrs.values()] as [Pt, Pt];
     gest = { k: 'pinch', d: dist(a, b), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
     return;
@@ -1089,8 +1092,11 @@ $('#redo').onclick = redo;
 function floatBar(): void {
   const v = V();
   let h = '';
-  if (!v) h = '';
-  else if (drawing)
+  if (!v) {
+    $('#float').innerHTML = '';
+    return;
+  }
+  if (drawing)
     h = `<span class="hint">Tap along the edge. Tap the last point again, or press Enter, to finish. ${drawing.length} point${drawing.length > 1 ? 's' : ''}.</span><button class="pri" id="fFinish">Finish run</button><button id="fCancel">Cancel</button>`;
   else if (tool === 'run')
     h = `<span class="hint">Tap the start of an edge to light, then each corner along it. Ends snap to other runs.</span>`;
@@ -1183,7 +1189,11 @@ async function suggest(): Promise<void> {
     } catch (e) {
       if (e && errCode(e)) throw e;
       const t = await smp(prompt, { images: [b], modelTier: 'complex' });
-      data = JSON.parse((/\{[\s\S]*\}/.exec(t.text) || ['{}'])[0]) as unknown;
+      const open = t.text.indexOf('{');
+      const close = t.text.lastIndexOf('}');
+      data = JSON.parse(
+        open >= 0 && close > open ? t.text.slice(open, close + 1) : '{}',
+      ) as unknown;
     }
     const rawRuns: unknown[] =
       isObj(data) && Array.isArray(data.runs) ? (data.runs as unknown[]) : [];
@@ -1259,7 +1269,7 @@ function render(): void {
     b.setAttribute('aria-selected', String(b.dataset.tab === tab));
   });
   const act = document.activeElement as HTMLInputElement | null,
-    aid = act && act.id,
+    aid = act?.id,
     wasCommit = !!committedId && committedId !== aid;
   let ss: number | null | undefined = null,
     se: number | null | undefined = null,
@@ -1824,7 +1834,7 @@ panel.addEventListener('change', (e) => {
       if (t.dataset.f === 'name') r.name = t.value.slice(0, 60) || 'Run';
       if (t.dataset.f === 'kind' && isKind(t.value)) r.kind = t.value;
       if (t.dataset.f === 'ovr') {
-        const n = parseFloat(t.value);
+        const n = Number.parseFloat(t.value);
         r.ovr = n > 0 ? Math.min(n, 10000) : null;
       }
     });
@@ -1838,7 +1848,7 @@ panel.addEventListener('change', (e) => {
     return;
   }
   if (t.id === 'calFt' && v) {
-    const n = parseFloat(t.value);
+    const n = Number.parseFloat(t.value);
     if (n > 0 && v.cal) {
       const cal = v.cal;
       mutate(() => {
@@ -1854,7 +1864,7 @@ panel.addEventListener('change', (e) => {
     return;
   }
   if (t.id === 'linkFt' && v) {
-    const n = parseFloat(t.value);
+    const n = Number.parseFloat(t.value);
     mutate(() => {
       v.linkFt = n > 0 ? Math.min(n, 5000) : null;
     });
@@ -1911,7 +1921,7 @@ panel.addEventListener('change', (e) => {
     const key = t.dataset.s;
     mutate(() => {
       const loose = p.settings as unknown as Record<string, unknown>;
-      loose[key] = key === 'unit' ? t.value : parseFloat(t.value) || 0;
+      loose[key] = key === 'unit' ? t.value : Number.parseFloat(t.value) || 0;
       p.settings = normSettings(p.settings);
       if (['volts', 'unit', 'dens', 'ma', 'reel', 'inject'].includes(key))
         p.settings.preset = 'custom';
@@ -1929,7 +1939,7 @@ panel.addEventListener('change', (e) => {
   if (r && t.dataset.f === 'name') val = r.name;
   else if (r && t.dataset.f === 'ovr') val = pos(r.ovr) ? r.ovr : '';
   else if (t.id === 'vName' && v) val = v.name;
-  else if (t.id === 'calFt' && v && v.cal) val = v.cal.ft;
+  else if (t.id === 'calFt' && v?.cal) val = v.cal.ft;
   else if (t.id === 'linkFt' && v) val = pos(v.linkFt) ? v.linkFt : '';
   else if (t.id === 'pName') val = P.name;
   else if (t.dataset.s && t.dataset.s in P.settings)
@@ -2034,7 +2044,7 @@ async function importJson(f: File | null): Promise<void> {
         const [h = '', b64 = ''] = img.split(',');
         const bin = atob(b64),
           u8 = new Uint8Array(bin.length);
-        for (let j = 0; j < bin.length; j++) u8[j] = bin.charCodeAt(j);
+        for (let j = 0; j < bin.length; j++) u8[j] = bin.codePointAt(j) as number;
         blobs[v.id] = new Blob([u8], { type: h.slice(5, h.indexOf(';')) });
       }
     }
@@ -2068,8 +2078,8 @@ async function deleteProject(): Promise<void> {
       /* the account copy could not be removed: it may reappear in the list */
     }
   }
-  const rest = (await listProjects()).filter((q) => q.id !== id);
-  openProject(rest[0] || sampleProject());
+  const next = (await listProjects()).find((q) => q.id !== id);
+  openProject(next || sampleProject());
   flash('Project deleted');
 }
 
@@ -2143,7 +2153,7 @@ const boot = (async () => {
 void (async () => {
   try {
     const api = window.claude;
-    if (!api || !api.use) return;
+    if (!api?.use) return;
     const [db, user, assets, smp, d] = await Promise.all(
       ['db', 'user', 'assets', 'sample', 'downloads'].map((n) => api.use(n).catch(() => null)),
     );
@@ -2151,7 +2161,7 @@ void (async () => {
     if (smp) {
       try {
         const lim = await (smp as HostSampler).limits();
-        if (lim && lim.images) sample = smp as HostSampler;
+        if (lim?.images) sample = smp as HostSampler;
       } catch {
         /* the host offers no usable sampler: suggestions stay off */
       }
@@ -2171,7 +2181,7 @@ void (async () => {
     await boot;
     if (cloud.ok) {
       const list = await listProjects();
-      if (P && P.sample && !dirty && list.length && !list.find((p) => p.id === (P as Project).id))
+      if (P && P.sample && !dirty && list.length && !list.some((p) => p.id === (P as Project).id))
         openProject(list[0]);
       else {
         void refreshProjList();

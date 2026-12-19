@@ -16,11 +16,14 @@ export const num = <D extends number | null = null>(
   d: D = null as D,
 ): number | D => {
   const n = +(x as number);
-  return isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d;
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d;
 };
 
 export const normPt = (a: unknown): Pt | null =>
-  Array.isArray(a) && a.length >= 2 && isFinite(+(a[0] as number)) && isFinite(+(a[1] as number))
+  Array.isArray(a) &&
+  a.length >= 2 &&
+  Number.isFinite(+(a[0] as number)) &&
+  Number.isFinite(+(a[1] as number))
     ? [num(a[0], -1e5, 1e5, 0), num(a[1], -1e5, 1e5, 0)]
     : null;
 
