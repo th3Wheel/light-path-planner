@@ -5,19 +5,25 @@ export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeou
 export interface FakeHost {
   saved: { filename: string; data: Blob }[];
   prompts: string[];
+  reply: unknown;
 }
 
-export function installHost(reply: unknown): FakeHost {
-  const fake: FakeHost = { saved: [], prompts: [] };
+export function installHost(reply: unknown, jsonFails = false): FakeHost {
+  const fake: FakeHost = { saved: [], prompts: [], reply };
   const sampler = Object.assign(
     (prompt: string): Promise<{ text: string }> => {
       fake.prompts.push(prompt);
-      return Promise.resolve({ text: 'noise ' + JSON.stringify(reply) + ' noise' });
+      return Promise.resolve({
+        text:
+          typeof fake.reply === 'string'
+            ? fake.reply
+            : 'noise ' + JSON.stringify(fake.reply) + ' noise',
+      });
     },
     {
       json: (prompt: string): Promise<unknown> => {
         fake.prompts.push(prompt);
-        return Promise.resolve(reply);
+        return jsonFails ? Promise.reject(new Error('not json')) : Promise.resolve(fake.reply);
       },
       limits: () => Promise.resolve({ images: true }),
     },

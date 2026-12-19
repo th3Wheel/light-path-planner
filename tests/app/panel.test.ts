@@ -93,14 +93,14 @@ describe('LPP-T-APP-PNL plan panel', () => {
     expect(q('#status, #flash, body').textContent).toBeTruthy();
   });
 
-  test('LPP-T-APP-PNL-005 suggest runs asks the sampler and adds the valid run only', async () => {
+  test('LPP-T-APP-PNL-005 suggest runs asks the sampler once and adds the valid run only', async () => {
     const before = all('[data-run]').length;
-    document.querySelector<HTMLButtonElement>('#aiBtn')?.click();
-    await sleep(500);
-    if (document.querySelector('#aiBtn') || host.prompts.length) {
-      expect(host.prompts.length).toBeGreaterThan(0);
-      expect(all('[data-run]').length).toBeGreaterThanOrEqual(before);
-    }
+    q('[data-tab="plan"]').click();
+    await sleep(30);
+    q('#aiBtn').click();
+    await sleep(600);
+    expect(host.prompts).toHaveLength(1);
+    expect(all('[data-run]')).toHaveLength(before + 1);
   });
 
   test('LPP-T-APP-PNL-006 the scale and controller buttons arm their tools', () => {
