@@ -39,8 +39,9 @@ export function installHost(reply: unknown): FakeHost {
 }
 
 export async function boot(): Promise<void> {
-  const body = /<body[^>]*>([\s\S]*)<\/body>/.exec(page)?.[1] ?? '';
-  document.body.innerHTML = body.replace(/<script[\s\S]*?<\/script>/g, '');
+  const parsed = new DOMParser().parseFromString(page, 'text/html');
+  parsed.querySelectorAll('script').forEach((el) => el.remove());
+  document.body.replaceChildren(...parsed.body.childNodes);
   // Synthetic pointer events have no active pointer for the browser to capture.
   HTMLElement.prototype.setPointerCapture = () => undefined;
   HTMLElement.prototype.releasePointerCapture = () => undefined;
