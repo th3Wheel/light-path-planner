@@ -16,6 +16,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: Drop git metadata (the scanner's git library cannot read this checkout's index)
+        run: rm -rf .git
       - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
         id: auth
       - name: SonarQube Scan of main
