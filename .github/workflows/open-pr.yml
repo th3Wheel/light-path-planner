@@ -42,7 +42,7 @@ jobs:
           # Stacked PRs: base = the closest other claude/** branch whose tip is an ancestor of this commit and
           # not already in the default branch; otherwise the default branch.
           BASE="$DEFAULT_BASE"; best=999999
-          for cand in $(gh api "repos/$REPO/branches?per_page=100" --paginate --jq '.[].name' | grep '^claude/' | grep -vxF "$BRANCH" | head -n 30); do
+          for cand in $(gh api "repos/$REPO/branches?per_page=100" --paginate --jq '.[].name' | grep '^claude/' | grep -vxF "$BRANCH"); do
             csha=$(gh api "repos/$REPO/branches/$cand" --jq .commit.sha 2>/dev/null) || continue
             cmp=$(gh api "repos/$REPO/compare/$csha...$SHA" --jq '[.status,.ahead_by]|@tsv' 2>/dev/null) || continue
             read -r st ahead <<< "$cmp"
@@ -58,7 +58,8 @@ jobs:
           clean() { local max="$1"; LC_ALL=C tr -cd '[:print:]\n' | tr -d '`~' | cut -c1-"$max"; }
 
           msg=$(gh api "repos/$REPO/commits/$SHA" --jq .commit.message)
-          headline=$(printf '%s\n' "$msg" | head -n1 | clean 72)
+          first_line=${msg%%$'\n'*}
+          headline=$(printf '%s\n' "$first_line" | clean 72)
           [ -n "$headline" ] || headline="(no commit message)"
           summary=$(printf '%s\n' "$msg" | tail -n +3 | grep -v -e '^Claude-Session:' -e '^Co-Authored-By:' | head -n 30 | clean 1500 || true)
           session=$(printf '%s\n' "$msg" | sed -n 's/^Claude-Session:[[:space:]]*//p' | tail -n1)
