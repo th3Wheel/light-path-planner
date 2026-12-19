@@ -1,4 +1,4 @@
-# One-time baseline: scans the current main as the Sonar "main" branch so later PRs are measured
+# One-time baseline: scans this branch (main plus this file, which is excluded) as the Sonar "main" branch so later PRs are measured
 # only on their own changes. Runs when this throwaway branch is pushed. To undo: delete this branch.
 name: SonarQube baseline
 on:
@@ -15,7 +15,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
           fetch-depth: 0
       - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
         id: auth
@@ -26,3 +25,4 @@ jobs:
             -Dsonar.organization=th3wheel
             -Dsonar.projectKey=th3Wheel_light-path-planner
             -Dsonar.branch.name=main
+            -Dsonar.exclusions=.github/workflows/sonar-baseline.yml
