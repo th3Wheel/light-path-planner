@@ -28,7 +28,7 @@ jobs:
       PR_BASE: ${{ github.base_ref }}
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       SONAR_ORG: ${{ vars.SONAR_ORG }}
-      SONAR_PROJECTKEY: ${{ vars.SONAR_PROJECTKEY || secrets.SONAR_PROJECTKEY }}
+      SONAR_PROJECTKEY: ${{ vars.SONAR_PROJECTKEY }}
     steps:
       - name: Check out, test with coverage, and scan
         run: |
