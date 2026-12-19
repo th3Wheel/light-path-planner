@@ -1,0 +1,51 @@
+name: sonarcloud
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: sonarcloud-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      EVENT: ${{ github.event_name }}
+      SHA: ${{ github.sha }}
+      REF_NAME: ${{ github.ref_name }}
+      PR_NUMBER: ${{ github.event.number }}
+      PR_HEAD: ${{ github.head_ref }}
+      PR_BASE: ${{ github.base_ref }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_ORG: ${{ secrets.SONAR_ORG }}
+      SONAR_PROJECTKEY: ${{ secrets.SONAR_PROJECTKEY }}
+    steps:
+      - name: Check out, test with coverage, and scan
+        run: |
+          set -euo pipefail
+          # no external actions: nothing here needs an actions.lock entry
+          gh auth setup-git
+          git clone "https://github.com/$REPO" work
+          cd work
+          git fetch origin "$SHA" 2>/dev/null || true
+          git checkout --quiet "$SHA"
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm test:coverage
+          args=(-Dsonar.organization="$SONAR_ORG" -Dsonar.projectKey="$SONAR_PROJECTKEY")
+          if [ "$EVENT" = pull_request ]; then
+            args+=(-Dsonar.pullrequest.key="$PR_NUMBER" -Dsonar.pullrequest.branch="$PR_HEAD" -Dsonar.pullrequest.base="$PR_BASE")
+          else
+            args+=(-Dsonar.branch.name="$REF_NAME")
+          fi
+          npx --yes @sonar/scan@5.1.0 "${args[@]}"
