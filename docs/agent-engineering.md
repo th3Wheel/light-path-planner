@@ -41,7 +41,7 @@ Trust boundaries: uploaded photos (`importFiles`), imported project files, accou
 | Decisions | Interfaces, build, WLED behavior, test approach | [decisions/](decisions/) |
 | Vocabulary | Naming, UI text, reviews | [glossary.md](glossary.md) |
 | Requirements and tracker | Planning, issue or PR work | GitHub Issues in `th3Wheel/light-path-planner` |
-| Checks | Verification | Static checks, unit tests and build: `pnpm check` ([Environment](#environment)). Playwright E2E tests: none yet; planned by [ADR-0003](decisions/0003-vitest-and-playwright.md) |
+| Checks | Verification | Static checks, unit tests, in-browser app tests (Vitest browser mode on Chromium, `tests/app/`) and build: `pnpm check` ([Environment](#environment)). Playwright journey and phone-touch E2E tests: none yet; planned by [ADR-0003](decisions/0003-vitest-and-playwright.md) |
 | WLED behavior | Anything that produces WLED settings or JSON | WLED source at tag `v16.0.1`: `wled00/const.h`, `FX.h`, `FX_fcn.cpp`, `bus_manager.cpp`, `bus_wrapper.h`, `json.cpp`, `wled.cpp`, `data/settings_leds.htm` ([ADR-0002](decisions/0002-target-wled-16-0-1.md)); kno.wled.ge for user-facing docs |
 | Environment | Building or running locally | [Environment](#environment) below |
 
@@ -50,7 +50,7 @@ Trust boundaries: uploaded photos (`importFiles`), imported project files, accou
 | ID | Rule | Disposition |
 |---|---|---|
 | LPP-STD-001 | Source is strict TypeScript, checked by ESLint (typescript-eslint inside the ESLint config; no plugins that need their own config files) and formatted by Prettier; the build emits one self-contained `index.html` | Accepted ([ADR-0001](decisions/0001-single-file-page-built-from-typescript.md)); met by the TypeScript source in `src/` (`pnpm check`) |
-| LPP-STD-002 | Pure logic has Vitest unit or property tests; key journeys have Playwright E2E tests with stable test IDs, including a phone-size touch run | Accepted ([ADR-0003](decisions/0003-vitest-and-playwright.md)); partly met: Vitest unit and property tests exist, Playwright E2E tests are pending |
+| LPP-STD-002 | Pure logic has Vitest unit or property tests; key journeys have Playwright E2E tests with stable test IDs, including a phone-size touch run | Accepted ([ADR-0003](decisions/0003-vitest-and-playwright.md)); partly met: Vitest unit, property and in-browser app tests exist, Playwright journey tests are pending |
 | LPP-STD-003 | WLED limits and settings advice cite the WLED source tag they were checked against | Accepted ([ADR-0002](decisions/0002-target-wled-16-0-1.md)) |
 
 Proposed rules (not active until accepted):
@@ -61,7 +61,7 @@ Proposed rules (not active until accepted):
 
 ## Verification
 
-Static checks exist (`pnpm check`: strict typecheck, ESLint, Prettier, Vitest unit tests, build). Gap: no end-to-end tests exist yet (ADR-0003 plans them).
+Static checks exist (`pnpm check`: strict typecheck, ESLint, Prettier, Vitest unit and in-browser app tests, build). The app tests drive `src/main.ts` in Chromium; first run needs `pnpm exec playwright install chromium`. Gap: no Playwright journey or phone-touch tests yet (ADR-0003 plans them).
 
 Proposed interim practice for behavior, until the ADR-0003 E2E tests exist:
 
