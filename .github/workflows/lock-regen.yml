@@ -1,0 +1,37 @@
+name: lock-regen
+
+# One-shot: regenerate .github/workflows/actions.lock on the runner and print it to the log.
+# The branch owner commits it. Runs only when this file itself changes. Delete it after it runs.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/lock-regen.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  regen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.ref_name }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Regenerate the lockfile and print it
+        run: |
+          set -euo pipefail
+          gh repo clone "$REPO" work -- --branch "$BRANCH" --depth 20
+          cd work
+          [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "branch moved since this run was triggered; not regenerating"; exit 0; }
+          gh extension install github/gh-actions-lock
+          # lock the other workflows, not this temporary one
+          rm .github/workflows/lock-regen.yml
+          gh actions-lock
+          git checkout -- .github/workflows/lock-regen.yml
+          git status --short
+          echo '----- BEGIN actions.lock -----'
+          cat .github/workflows/actions.lock
+          echo '----- END actions.lock -----'
