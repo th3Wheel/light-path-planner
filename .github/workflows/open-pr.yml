@@ -35,7 +35,7 @@ jobs:
           REVIEWER: th3Wheel
         run: |
           set -euo pipefail
-          same_repo_pr() { gh pr list --repo "$REPO" --head "$1" --state open --json number,isCrossRepository --jq '[.[]|select(.isCrossRepository|not)][0].number // empty'; }
+          same_repo_pr() { local head_ref="$1"; gh pr list --repo "$REPO" --head "$head_ref" --state open --json number,isCrossRepository --jq '[.[]|select(.isCrossRepository|not)][0].number // empty'; }
           open_pr() { same_repo_pr "$BRANCH"; }
           existing=$(open_pr)
           if [ -n "$existing" ]; then echo "PR #$existing already open for $BRANCH"; exit 0; fi
