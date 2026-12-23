@@ -24,6 +24,7 @@ concurrency:
 jobs:
   relay:
     runs-on: ubuntu-latest
+    environment: relay # holds the App key; only main may deploy to it, so no other branch can read the key
     timeout-minutes: 10
     steps:
       - name: Validate branch names
