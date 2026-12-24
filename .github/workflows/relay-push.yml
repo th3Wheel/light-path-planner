@@ -1,0 +1,78 @@
+name: Relay push
+# Fast-forwards a claude/** branch to the commits on a relay/** staging branch, pushing as a GitHub App
+# instead of the user, so the user's approval counts under "approve the most recent push".
+# Run from main only (workflow_dispatch). It never executes code from the staging branch.
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Staging branch holding the commits (relay/...)'
+        required: true
+        type: string
+      target:
+        description: 'Branch to fast-forward (claude/...)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: relay-push-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    environment: relay # holds the App key; only main may deploy to it, so no other branch can read the key
+    timeout-minutes: 10
+    steps:
+      - name: Validate branch names
+        env:
+          SOURCE: ${{ inputs.source }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          re='^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$'
+          [[ "$SOURCE" == relay/* && "$SOURCE" =~ $re && "$SOURCE" != *..* ]] || { echo "source must be a relay/ branch"; exit 1; }
+          [[ "$TARGET" == claude/* && "$TARGET" =~ $re && "$TARGET" != *..* ]] || { echo "target must be a claude/ branch"; exit 1; }
+
+      - name: Check out the staging branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the commits are safe to relay
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet origin/main HEAD -- .github/workflows/relay-push.yml; then
+            echo "The staging branch changes the relay workflow; refusing."; exit 1
+          fi
+          if git rev-parse --verify -q "refs/remotes/origin/$TARGET" >/dev/null; then
+            git merge-base --is-ancestor "refs/remotes/origin/$TARGET" HEAD || { echo "Not a fast-forward of $TARGET; refusing."; exit 1; }
+          fi
+
+      - name: Create the App token
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.RELAY_APP_ID }}
+          private-key: ${{ secrets.RELAY_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+
+      - name: Push as the App and remove the staging branch
+        env:
+          TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          SOURCE: ${{ inputs.source }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          remote="https://x-access-token:${TOKEN}@github.com/${REPO}.git"
+          git push "$remote" "HEAD:refs/heads/${TARGET}"
+          git push "$remote" --delete "$SOURCE" || echo "Could not delete ${SOURCE}; remove it by hand."
