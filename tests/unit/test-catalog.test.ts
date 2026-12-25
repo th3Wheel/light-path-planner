@@ -56,7 +56,13 @@ function testTitles(src: string): string[] {
       const callback = node.arguments.some(
         (arg) => ts.isArrowFunction(arg) || ts.isFunctionExpression(arg),
       );
-      if (title && (ts.isStringLiteralLike(title) || callback)) {
+      const lastArg = node.arguments.at(-1);
+      if (
+        title &&
+        (ts.isStringLiteralLike(title) ||
+          callback ||
+          (node.arguments.length > 1 && lastArg && !ts.isStringLiteralLike(lastArg)))
+      ) {
         titles.push(ts.isStringLiteralLike(title) ? title.text : '<non-literal title>');
       }
     }
@@ -102,6 +108,7 @@ describe('test ID catalog', () => {
         it.skipIf(condition)('[LPP-REG-003] conditional', () => {});
         test.each\`value\${1}\`('[LPP-E2E-005] table', () => {});
         test.skipIf(condition)('conditional without an ID', () => {});
+        test(name, runBody);
       });
     `);
     expect(titles).toEqual([
@@ -112,12 +119,16 @@ describe('test ID catalog', () => {
       '[LPP-REG-003] conditional',
       '[LPP-E2E-005] table',
       'conditional without an ID',
+      '<non-literal title>',
     ]);
     expect(() => requireE2eTestId(titles[0], 'fixture.spec.ts')).toThrow(
       'missing a stable test ID',
     );
     expect(() => requireE2eTestId(titles[1], 'fixture.spec.ts')).not.toThrow();
     expect(() => requireE2eTestId(titles[6], 'fixture.spec.ts')).toThrow(
+      'missing a stable test ID',
+    );
+    expect(() => requireE2eTestId(titles[7], 'fixture.spec.ts')).toThrow(
       'missing a stable test ID',
     );
   });
