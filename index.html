@@ -257,6 +257,20 @@ function commit(){renderSoon();scheduleSave()}
 function undo(){if(!hist.length)return;fut.push(JSON.stringify(P));P=JSON.parse(hist.pop());fixCur();commit()}
 function redo(){if(!fut.length)return;hist.push(JSON.stringify(P));P=JSON.parse(fut.pop());fixCur();commit()}
 function fixCur(){for(const v of P.views)if(!v.asset&&assetOf[v.id])v.asset=assetOf[v.id];if(!P.views.find(v=>v.id===cur)){cur=P.views[0]?.id||null;view.fitted=null;if(V())fit()}const v=V();if(v&&!v.runs.find(r=>r.id===sel))sel=null;if(v)loadImage(v)}
+function sanitizeHtml(html){
+  const t=document.createElement('template');t.innerHTML=String(html??'');
+  const blocked='script,iframe,object,embed,link[rel="import"],meta[http-equiv],base,form';
+  t.content.querySelectorAll(blocked).forEach(n=>n.remove());
+  const walker=document.createTreeWalker(t.content,NodeFilter.SHOW_ELEMENT);
+  for(let n=walker.nextNode();n;n=walker.nextNode()){
+    for(const a of [...n.attributes]){
+      const k=a.name.toLowerCase(),v=a.value.trim().toLowerCase();
+      if(k.startsWith('on')){n.removeAttribute(a.name);continue}
+      if((k==='href'||k==='src'||k==='xlink:href')&&v.startsWith('javascript:'))n.removeAttribute(a.name);
+    }
+  }
+  return t.innerHTML;
+}
 
 /* ---------- maths ---------- */
 const plen=pts=>{let s=0;for(let i=1;i<pts.length;i++)s+=dist(pts[i-1],pts[i]);return s};
@@ -626,7 +640,7 @@ function render(){
   document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);b.setAttribute('aria-selected',b.dataset.tab===tab)});
   const act=document.activeElement,aid=act&&act.id,wasCommit=!!committedId&&committedId!==aid;let ss=null,se=null,sd=null;try{ss=act.selectionStart;se=act.selectionEnd;sd=act.selectionDirection}catch(e){}
   const typed=act&&aid!==committedId&&act.matches&&act.matches('#panel input:not([type=checkbox]):not([type=file])')&&act.value!==act.defaultValue?act.value:null,oldDef=typed!=null?act.defaultValue:null;committedId=null;
-  $('#panel').innerHTML=({plan:panelPlan,power:panelPower,wled:panelWled,gear:panelGear})[tab]();
+  $('#panel').innerHTML=sanitizeHtml((({plan:panelPlan,power:panelPower,wled:panelWled,gear:panelGear})[tab]()));
   if(aid){const el=document.getElementById(aid);if(el&&el!==act){if(typed!=null&&el.tagName==='INPUT'&&el.value===oldDef)el.value=typed;el.focus();try{if(typed==null&&wasCommit&&el.tagName==='INPUT')el.select();else if(ss!=null)el.setSelectionRange(ss,se??ss,sd||'none')}catch(e){}}}
   $('#views').innerHTML=P.views.map(v=>`<button role="tab" data-view="${esc(v.id)}" class="${v.id===cur?'on':''}" aria-selected="${v.id===cur}">${esc(v.name)}</button>`).join('');
   $('#sampleNote').hidden=!P.sample;
