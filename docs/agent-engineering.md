@@ -62,6 +62,7 @@ Proposed rules (not active until accepted):
 ## Verification
 
 - `pnpm check`: strict typecheck, ESLint, Prettier format check, production build, and Vitest unit/property tests (including WLED 16.0.1 `ledMemory` boundary cases and the `tests/test-ids.json` catalog duplicate/missing check).
+- `pnpm test:coverage`: Vitest unit tests with text and LCOV coverage reports.
 - `pnpm test:e2e`: Playwright E2E journey and regression tests across desktop (`1280×800`) and phone touch (`390×844`, `hasTouch: true`).
 - Check WLED-facing output against the source tag in ADR-0002.
 
@@ -100,6 +101,7 @@ Command catalog (`package.json` scripts, run from the repo root):
 | `pnpm lint` | ESLint with typescript-eslint inside `eslint.config.js` (type-checked rules) |
 | `pnpm format` / `pnpm format:check` | Prettier write / check (the page template and docs are excluded; see `.prettierignore`) |
 | `pnpm test` / `pnpm test:watch` | Vitest unit, property, and test-ID catalog tests (`tests/unit/`) |
+| `pnpm test:coverage` | Runs Vitest unit tests and writes text and LCOV coverage reports |
 | `pnpm test:e2e` | Playwright E2E journey and regression tests (`tests/e2e/`) at desktop and 390×844 touch |
 | `pnpm check` | typecheck, lint, format check, build, and Vitest unit tests, in that order |
 
