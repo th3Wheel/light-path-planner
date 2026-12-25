@@ -1,0 +1,94 @@
+{
+  "tests": [
+    {
+      "id": "LPP-E2E-001",
+      "kind": "e2e",
+      "file": "tests/e2e/journeys.spec.ts",
+      "title": "Add a photo to start a new plan"
+    },
+    {
+      "id": "LPP-E2E-002",
+      "kind": "e2e",
+      "file": "tests/e2e/journeys.spec.ts",
+      "title": "Set scale reference on a photo"
+    },
+    {
+      "id": "LPP-E2E-003",
+      "kind": "e2e",
+      "file": "tests/e2e/journeys.spec.ts",
+      "title": "Trace a light run on the canvas"
+    },
+    {
+      "id": "LPP-E2E-004",
+      "kind": "e2e",
+      "file": "tests/e2e/journeys.spec.ts",
+      "title": "Reorder runs manually and with Find best order"
+    },
+    {
+      "id": "LPP-E2E-005",
+      "kind": "e2e",
+      "file": "tests/e2e/journeys.spec.ts",
+      "title": "Export and import a project JSON file"
+    },
+    {
+      "id": "LPP-E2E-006",
+      "kind": "e2e",
+      "file": "tests/e2e/journeys.spec.ts",
+      "title": "Inspect Power & parts and WLED segment JSON output"
+    },
+    {
+      "id": "LPP-REG-001",
+      "kind": "regression",
+      "file": "tests/e2e/regressions.spec.ts",
+      "title": "Hostile project import does not inject markup or execute scripts"
+    },
+    {
+      "id": "LPP-REG-002",
+      "kind": "regression",
+      "file": "tests/e2e/regressions.spec.ts",
+      "title": "Tap or click on a panel button right after editing an input applies both"
+    },
+    {
+      "id": "LPP-REG-003",
+      "kind": "regression",
+      "file": "tests/e2e/regressions.spec.ts",
+      "title": "Opening a select right after editing an input does not detach the select"
+    },
+    {
+      "id": "LPP-REG-004",
+      "kind": "regression",
+      "file": "tests/e2e/regressions.spec.ts",
+      "title": "Pressing Tab after editing a panel input preserves focus and selects the next text input"
+    },
+    {
+      "id": "LPP-REG-005",
+      "kind": "regression",
+      "file": "tests/e2e/regressions.spec.ts",
+      "title": "Out-of-range numeric input immediately displays its clamped stored value"
+    },
+    {
+      "id": "LPP-REG-006",
+      "kind": "regression",
+      "file": "tests/unit/optimize.test.ts",
+      "title": "Routing completes quickly on huge run counts without freezing"
+    },
+    {
+      "id": "LPP-REG-007",
+      "kind": "regression",
+      "file": "tests/unit/compute.test.ts",
+      "title": "Compute caps huge run lengths and feed markers without freezing"
+    },
+    {
+      "id": "LPP-REG-008",
+      "kind": "regression",
+      "file": "tests/e2e/regressions.spec.ts",
+      "title": "Switching projects immediately after an edit flushes and preserves the prior project"
+    },
+    {
+      "id": "LPP-REG-009",
+      "kind": "regression",
+      "file": "tests/e2e/regressions.spec.ts",
+      "title": "Importing a huge project renders in the browser without freezing"
+    }
+  ]
+}

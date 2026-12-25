@@ -42,3 +42,5 @@ jobs:
           args: >
             -Dsonar.organization=th3wheel
             -Dsonar.projectKey=th3Wheel_light-path-planner
+            -Dsonar.exclusions=coverage/**
+            -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info

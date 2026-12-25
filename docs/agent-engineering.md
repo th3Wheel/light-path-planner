@@ -1,6 +1,6 @@
 # Light path planner: project workflow guide
 
-Scope: this repository, `th3Wheel/light-path-planner` (private). The app is currently one file, `index.html`, at the repo root.
+Scope: this repository, `th3Wheel/light-path-planner` (private). Source is strict TypeScript in `src/`; the root `index.html` is the page template (markup and CSS) and `pnpm build` emits the published single file, `dist/index.html`.
 Purpose: find the current project authorities before planning, implementing, verifying or reviewing.
 This guide grants no permission to run commands, publish, commit or push.
 
@@ -13,15 +13,15 @@ a single self-contained claude.ai page (see [ADR-0001](decisions/0001-single-fil
 
 ### Codebase map (observed 2026-12-11)
 
-All code is inline in `index.html`. Find areas by function name; line numbers drift.
+Markup and CSS are in the root `index.html`; code is in `src/`. Find areas by function name; line numbers drift. Pure logic (no DOM) is in the modules named below and is what ADR-0003's unit tests will import; DOM code is in `src/main.ts`.
 
 | Area | Where (function or section) | Notes |
 |---|---|---|
-| Styling | `<style>` blocks in `<head>` and per section | Dark only, Tokyo Night palette |
-| Storage | `idb`, `save`, `flush`, `listProjects` | IndexedDB, plus the user's Claude account through `window.claude.use("db"/"user"/"assets")` |
-| Input validation | `normProject`, `normView`, `normSettings` | Every project from storage, the account or an imported file is rebuilt from checked values |
-| Calculations | `compute`, `BOARDS`, `ledMemory`, `segJson` | Lengths, LED numbering, outputs, power, LED memory, WLED limits ([ADR-0002](decisions/0002-target-wled-16-0-1.md)) |
-| Routing | `optimize` | Exact search up to 12 runs per photo; heuristic above that |
+| Styling | `<style>` blocks in `index.html` | Dark only, Tokyo Night palette |
+| Storage | `idb`, `save`, `flush`, `listProjects` in `src/main.ts` | IndexedDB, plus the user's Claude account through `window.claude.use("db"/"user"/"assets")` |
+| Input validation | `normProject`, `normView` (`src/normalize.ts`), `normSettings` (`src/settings.ts`) | Every project from storage, the account or an imported file is rebuilt from checked values |
+| Calculations | `compute`, `segJson` (`src/compute.ts`), `ledMemory` (`src/ledMemory.ts`), `BOARDS` and other constants (`src/config.ts`), geometry helpers (`src/geometry.ts`) | Lengths, LED numbering, outputs, power, LED memory, WLED limits ([ADR-0002](decisions/0002-target-wled-16-0-1.md)) |
+| Routing | `optimize` (`src/optimize.ts`) | Exact search up to 12 runs per photo; heuristic above that |
 | Canvas and touch | `overlay`, `draw`, `hit`, pointer handlers, `tap` | |
 | Claude suggestions | `suggest` | Model output is clamped and validated before it becomes runs |
 | History | `snap`, `mutate`, `undo`, `redo` | JSON snapshots, capped at 100 |
@@ -41,16 +41,16 @@ Trust boundaries: uploaded photos (`importFiles`), imported project files, accou
 | Decisions | Interfaces, build, WLED behavior, test approach | [decisions/](decisions/) |
 | Vocabulary | Naming, UI text, reviews | [glossary.md](glossary.md) |
 | Requirements and tracker | Planning, issue or PR work | GitHub Issues in `th3Wheel/light-path-planner` |
-| Checks | Verification | None yet; planned by [ADR-0003](decisions/0003-vitest-and-playwright.md) |
+| Checks | Verification | Static checks, build and unit tests: `pnpm check`; E2E desktop + 390×844 touch suite: `pnpm test:e2e` ([Environment](#environment), [ADR-0003](decisions/0003-vitest-and-playwright.md)) |
 | WLED behavior | Anything that produces WLED settings or JSON | WLED source at tag `v16.0.1`: `wled00/const.h`, `FX.h`, `FX_fcn.cpp`, `bus_manager.cpp`, `bus_wrapper.h`, `json.cpp`, `wled.cpp`, `data/settings_leds.htm` ([ADR-0002](decisions/0002-target-wled-16-0-1.md)); kno.wled.ge for user-facing docs |
-| Environment | Building or running locally | Gap until the repo and build exist |
+| Environment | Building or running locally | [Environment](#environment) below |
 
 ## Standards
 
 | ID | Rule | Disposition |
 |---|---|---|
-| LPP-STD-001 | Source is strict TypeScript, checked by ESLint (typescript-eslint inside the ESLint config; no plugins that need their own config files) and formatted by Prettier; the build emits one self-contained `index.html` | Accepted ([ADR-0001](decisions/0001-single-file-page-built-from-typescript.md)); current code does not comply until the conversion |
-| LPP-STD-002 | Pure logic has Vitest unit or property tests; key journeys have Playwright E2E tests with stable test IDs, including a phone-size touch run | Accepted ([ADR-0003](decisions/0003-vitest-and-playwright.md)); no tests exist yet |
+| LPP-STD-001 | Source is strict TypeScript, checked by ESLint (typescript-eslint inside the ESLint config; no plugins that need their own config files) and formatted by Prettier; the build emits one self-contained `index.html` | Accepted ([ADR-0001](decisions/0001-single-file-page-built-from-typescript.md)); met by the TypeScript source in `src/` (`pnpm check`) |
+| LPP-STD-002 | Pure logic has Vitest unit or property tests; key journeys have Playwright E2E tests with stable test IDs, including a phone-size touch run | Accepted ([ADR-0003](decisions/0003-vitest-and-playwright.md)); met by `tests/unit/`, `tests/e2e/`, and `tests/test-ids.json` (`pnpm test`, `pnpm test:e2e`) |
 | LPP-STD-003 | WLED limits and settings advice cite the WLED source tag they were checked against | Accepted ([ADR-0002](decisions/0002-target-wled-16-0-1.md)) |
 
 Proposed rules (not active until accepted):
@@ -61,11 +61,9 @@ Proposed rules (not active until accepted):
 
 ## Verification
 
-Gap: no executable checks exist yet (ADR-0003 plans them).
-
-Proposed interim practice, until ADR-0003 is implemented:
-
-- Drive the page with scripted headless Chrome at desktop size and at 390×844 with touch, and record each script and its result in the task report.
+- `pnpm check`: strict typecheck, ESLint, Prettier format check, production build, and Vitest unit/property tests (including WLED 16.0.1 `ledMemory` boundary cases and the `tests/test-ids.json` catalog duplicate/missing check).
+- `pnpm test:coverage`: Vitest unit tests with text and LCOV reports for all `src/` files; Playwright E2E tests are not included.
+- `pnpm test:e2e`: Playwright E2E journey and regression tests across desktop (`1280×800`) and phone touch (`390×844`, `hasTouch: true`).
 - Check WLED-facing output against the source tag in ADR-0002.
 
 Gap: paths that need the claude.ai host (`window.claude.use` for `db`, `user`, `assets`, `downloads` and `sample`) don't run outside claude.ai. There, the page falls back to IndexedDB only, with no downloads and no Claude suggestions. Verifying those paths needs the published page or a mock of the host API; no procedure exists yet.
@@ -85,9 +83,33 @@ Publishing a new version of the claude.ai page, committing, pushing and opening 
 
 ## Environment
 
-Not established. There is no build or tooling yet: `index.html` is published as is. The Node
-package manager and build tool are pending. When they exist, record the setup steps, the command
-catalog (`package.json` scripts, run from the repo root), and worktree cleanup here.
+Node 26.x and pnpm 10 (the `packageManager` field in `package.json` pins the exact pnpm). Install pnpm through Corepack (bundled with Node) or your package manager, not a piped script.
+
+Setup, from the repo root:
+
+```bash
+pnpm install --frozen-lockfile
+```
+
+Command catalog (`package.json` scripts, run from the repo root):
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Vite dev server with the page template and `src/` |
+| `pnpm build` | Emits the published page, one self-contained `dist/index.html` (git-ignored) |
+| `pnpm typecheck` | `tsc --noEmit` under strict TypeScript (`tsconfig.json`) |
+| `pnpm lint` | ESLint with typescript-eslint inside `eslint.config.js` (type-checked rules) |
+| `pnpm format` / `pnpm format:check` | Prettier write / check (the page template and docs are excluded; see `.prettierignore`) |
+| `pnpm test` / `pnpm test:watch` | Vitest unit, property, and test-ID catalog tests (`tests/unit/`) |
+| `pnpm test:coverage` | Runs Vitest unit tests and writes text and LCOV coverage reports for all `src/` files |
+| `pnpm test:e2e` | Playwright E2E journey and regression tests (`tests/e2e/`) at desktop and 390×844 touch |
+| `pnpm check` | typecheck, lint, format check, build, and Vitest unit tests, in that order |
+
+Publishing the page means uploading `dist/index.html`; that needs the user's authorization for the task. The undo mechanisms are unchanged: git history for source and the published page's version history for the live page.
+
+Worktrees: `node_modules/` and `dist/` are git-ignored. Remove a worktree with `git worktree remove <path>`; delete its `node_modules` first if the removal complains about untracked files.
+
+Typed linting needs the TypeScript compiler API, so `typescript` stays on the 6.0.x line that typescript-eslint supports; moving to a newer major needs typescript-eslint support first.
 
 ## Workflow
 
@@ -124,7 +146,8 @@ Workflow selection: Default for matching tasks (selected by the user, 2026-12-11
 | Issues for problems, no explanatory comments | Established | User's standing instruction | Applies to all repo work |
 | Undo for every change | Established | User's standing instruction | Requirement for all changes |
 | Undo mechanism: git history for source and docs; the published page's version history for the live page | Accepted | Setup, 2026-12-11; repo created 2026-12-12 | Both kept |
-| Installs through a package manager or signed installer | Established | User's standing instruction | Governs the pending package-manager and build-tool choice |
+| Installs through a package manager or signed installer | Established | User's standing instruction | Applied: dependencies install with pnpm from the lockfile |
+| pnpm and Vite with vite-plugin-singlefile | Accepted | User choice, 2026-12-15; recorded in [ADR-0001](decisions/0001-single-file-page-built-from-typescript.md) | Package manager and one-file build tool for LPP-STD-001; Vitest (ADR-0003) runs on Vite |
 | No MAC addresses or real network data in public repos | Established | User's standing instruction | The repo is private; still applies to anything made public |
 | Test identity: stable IDs, separate from acceptance-criterion IDs | Established | Shared workflow contract | Applies to all E2E and material regression tests |
 | Test ID catalog and duplicate/missing check | Proposed | No adoption decision | Mechanism to add with the ADR-0003 test setup |
@@ -135,6 +158,4 @@ Workflow selection: Default for matching tasks (selected by the user, 2026-12-11
 
 ## Pending
 
-| Choice | Blocks |
-|---|---|
-| Build tool for the one-file bundle and the Node package manager (installed through a package manager or signed installer) | The TypeScript conversion and test setup |
+No open choices are recorded. (The build tool and package manager were chosen on 2026-12-15; see the adoption record.)
