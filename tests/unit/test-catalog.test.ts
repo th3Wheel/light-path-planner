@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 interface CatalogEntry {
@@ -17,7 +18,47 @@ const ROOT = path.resolve(import.meta.dirname, '../..');
 const CATALOG_PATH = path.join(ROOT, 'tests/test-ids.json');
 const ID_RE = /^LPP-(E2E|REG)-\d{3}$/;
 const TEST_ID_RE = /\[(LPP-(?:E2E|REG)-\d{3})\]/g;
-const E2E_TEST_DECL_RE = /\btest\(\s*(['"`])([\s\S]*?)\1/g;
+const TEST_MODIFIERS = new Set([
+  'only',
+  'skip',
+  'fixme',
+  'fail',
+  'todo',
+  'concurrent',
+  'sequential',
+  'fails',
+]);
+
+function testTitles(src: string): string[] {
+  const source = ts.createSourceFile('test.ts', src, ts.ScriptTarget.Latest, true);
+  const titles: string[] = [];
+
+  function visit(node: ts.Node): void {
+    if (ts.isCallExpression(node)) {
+      let callee: ts.Expression = node.expression;
+      while (ts.isPropertyAccessExpression(callee) && TEST_MODIFIERS.has(callee.name.text)) {
+        callee = callee.expression;
+      }
+      if (ts.isIdentifier(callee) && (callee.text === 'test' || callee.text === 'it')) {
+        const title = node.arguments[0];
+        if (title && !(node.arguments[1] && ts.isStringLiteral(node.arguments[1]))) {
+          titles.push(ts.isStringLiteralLike(title) ? title.text : '<non-literal title>');
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+
+  visit(source);
+  return titles;
+}
+
+function requireE2eTestId(title: string, file: string): void {
+  expect(
+    /\[(LPP-(?:E2E|REG)-\d{3})\]/.test(title),
+    `E2E test in ${file} is missing a stable test ID: ${title}`,
+  ).toBe(true);
+}
 
 function walkFiles(dir: string): string[] {
   const out: string[] = [];
@@ -31,6 +72,28 @@ function walkFiles(dir: string): string[] {
 
 describe('test ID catalog', () => {
   const catalog = JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf8')) as Catalog;
+
+  it('extracts actual test titles and rejects missing IDs in modified declarations', () => {
+    const titles = testTitles(`
+      // test('[LPP-E2E-001] commented out', () => {});
+      /* it('[LPP-REG-001] also commented out', () => {}); */
+      const example = "test('[LPP-E2E-002] not a declaration', () => {})";
+      test.describe('suite', () => {
+        test.skip('journey without an ID', () => {});
+        test.only('[LPP-E2E-003] real test', () => {});
+        it.skip(\`[LPP-REG-002] real regression\`, () => {});
+      });
+    `);
+    expect(titles).toEqual([
+      'journey without an ID',
+      '[LPP-E2E-003] real test',
+      '[LPP-REG-002] real regression',
+    ]);
+    expect(() => requireE2eTestId(titles[0], 'fixture.spec.ts')).toThrow(
+      'missing a stable test ID',
+    );
+    expect(() => requireE2eTestId(titles[1], 'fixture.spec.ts')).not.toThrow();
+  });
 
   it('has valid, unique IDs pointing to existing test files', () => {
     const seen = new Set<string>();
@@ -55,21 +118,17 @@ describe('test ID catalog', () => {
       const rel = path.relative(ROOT, file).split(path.sep).join('/');
       const src = fs.readFileSync(file, 'utf8');
 
-      for (const m of src.matchAll(TEST_ID_RE)) {
-        const id = m[1];
-        const list = foundInCode.get(id) ?? [];
-        list.push(rel);
-        foundInCode.set(id, list);
-      }
+      for (const title of testTitles(src)) {
+        for (const m of title.matchAll(TEST_ID_RE)) {
+          const id = m[1];
+          const list = foundInCode.get(id) ?? [];
+          list.push(rel);
+          foundInCode.set(id, list);
+        }
 
-      // Every Playwright E2E test must carry a stable test ID.
-      if (rel.startsWith('tests/e2e/') && rel.endsWith('.spec.ts')) {
-        for (const m of src.matchAll(E2E_TEST_DECL_RE)) {
-          const title = m[2];
-          expect(
-            /\[(LPP-(?:E2E|REG)-\d{3})\]/.test(title),
-            `E2E test in ${rel} is missing a stable test ID: ${title}`,
-          ).toBe(true);
+        // Every Playwright E2E test must carry a stable test ID.
+        if (rel.startsWith('tests/e2e/') && rel.endsWith('.spec.ts')) {
+          requireE2eTestId(title, rel);
         }
       }
     }
