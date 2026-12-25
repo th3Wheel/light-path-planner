@@ -28,22 +28,36 @@ const TEST_MODIFIERS = new Set([
   'sequential',
   'fails',
 ]);
+const TEST_FACTORIES = new Set(['each', 'for', 'skipIf', 'runIf']);
+
+function isTestCallee(callee: ts.Expression): boolean {
+  if (ts.isIdentifier(callee)) return callee.text === 'test' || callee.text === 'it';
+  if (ts.isPropertyAccessExpression(callee)) {
+    return TEST_MODIFIERS.has(callee.name.text) && isTestCallee(callee.expression);
+  }
+  if (ts.isCallExpression(callee) || ts.isTaggedTemplateExpression(callee)) {
+    const factory = ts.isCallExpression(callee) ? callee.expression : callee.tag;
+    return (
+      ts.isPropertyAccessExpression(factory) &&
+      TEST_FACTORIES.has(factory.name.text) &&
+      isTestCallee(factory.expression)
+    );
+  }
+  return false;
+}
 
 function testTitles(src: string): string[] {
   const source = ts.createSourceFile('test.ts', src, ts.ScriptTarget.Latest, true);
   const titles: string[] = [];
 
   function visit(node: ts.Node): void {
-    if (ts.isCallExpression(node)) {
-      let callee: ts.Expression = node.expression;
-      while (ts.isPropertyAccessExpression(callee) && TEST_MODIFIERS.has(callee.name.text)) {
-        callee = callee.expression;
-      }
-      if (ts.isIdentifier(callee) && (callee.text === 'test' || callee.text === 'it')) {
-        const title = node.arguments[0];
-        if (title && !(node.arguments[1] && ts.isStringLiteral(node.arguments[1]))) {
-          titles.push(ts.isStringLiteralLike(title) ? title.text : '<non-literal title>');
-        }
+    if (ts.isCallExpression(node) && isTestCallee(node.expression)) {
+      const title = node.arguments[0];
+      const callback = node.arguments.some(
+        (arg) => ts.isArrowFunction(arg) || ts.isFunctionExpression(arg),
+      );
+      if (title && (ts.isStringLiteralLike(title) || callback)) {
+        titles.push(ts.isStringLiteralLike(title) ? title.text : '<non-literal title>');
       }
     }
     ts.forEachChild(node, visit);
@@ -79,20 +93,33 @@ describe('test ID catalog', () => {
       /* it('[LPP-REG-001] also commented out', () => {}); */
       const example = "test('[LPP-E2E-002] not a declaration', () => {})";
       test.describe('suite', () => {
+        test.skip(isMobile);
+        test.fixme(isMobile, 'not supported');
         test.skip('journey without an ID', () => {});
         test.only('[LPP-E2E-003] real test', () => {});
         it.skip(\`[LPP-REG-002] real regression\`, () => {});
+        test.each([1])('[LPP-E2E-004] parameterized', () => {});
+        it.skipIf(condition)('[LPP-REG-003] conditional', () => {});
+        test.each\`value\${1}\`('[LPP-E2E-005] table', () => {});
+        test.skipIf(condition)('conditional without an ID', () => {});
       });
     `);
     expect(titles).toEqual([
       'journey without an ID',
       '[LPP-E2E-003] real test',
       '[LPP-REG-002] real regression',
+      '[LPP-E2E-004] parameterized',
+      '[LPP-REG-003] conditional',
+      '[LPP-E2E-005] table',
+      'conditional without an ID',
     ]);
     expect(() => requireE2eTestId(titles[0], 'fixture.spec.ts')).toThrow(
       'missing a stable test ID',
     );
     expect(() => requireE2eTestId(titles[1], 'fixture.spec.ts')).not.toThrow();
+    expect(() => requireE2eTestId(titles[6], 'fixture.spec.ts')).toThrow(
+      'missing a stable test ID',
+    );
   });
 
   it('has valid, unique IDs pointing to existing test files', () => {
