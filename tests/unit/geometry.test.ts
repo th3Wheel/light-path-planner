@@ -108,6 +108,8 @@ describe('util', () => {
     expect(fmt(null)).toBe('–');
     expect(fmt(undefined)).toBe('–');
     expect(fmt(Number.NaN)).toBe('–');
-    expect(fmt(12.345, 1)).toBe('12.3');
+    const options = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+    expect(fmt(12.345, 1)).toBe((12.3).toLocaleString(undefined, options));
+    expect(fmt(12.36, 1)).toBe((12.4).toLocaleString(undefined, options));
   });
 });
