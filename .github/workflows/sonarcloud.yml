@@ -36,6 +36,8 @@ jobs:
       - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
         id: auth
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+      # SCM is off because the scanner's git library cannot read this repository's SHA-256 index: scans of
+      # main crash with "I/O error while indexing ignored files". Keep .git: the secrets scan needs it.
       - name: SonarQube Scan
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
@@ -43,6 +45,7 @@ jobs:
           args: >
             -Dsonar.organization=th3wheel
             -Dsonar.projectKey=th3Wheel_light-path-planner
+            -Dsonar.scm.disabled=true
 
       - name: Record the issues Sonar found
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
