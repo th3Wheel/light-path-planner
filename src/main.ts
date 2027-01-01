@@ -2243,13 +2243,17 @@ async function importJson(f: File | null): Promise<void> {
   }
 }
 async function deleteProject(): Promise<void> {
-  if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = null;
-  while (saving) await sleep(60);
   const p = proj();
   const id = p.id,
     views = p.views.slice();
-  P = null;
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = null;
+  while (saving) await sleep(60);
+  if (P?.id === id) {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = null;
+    P = null;
+  }
   try {
     await idb.del('projects', id);
     for (const v of views) await idb.del('images', v.id);
@@ -2263,8 +2267,10 @@ async function deleteProject(): Promise<void> {
       /* the account copy could not be removed: it may reappear in the list */
     }
   }
-  const next = (await listProjects()).find((q) => q.id !== id);
-  openProject(next || sampleProject());
+  if (!P) {
+    const next = (await listProjects()).find((q) => q.id !== id);
+    openProject(next || sampleProject());
+  }
   flash('Project deleted');
 }
 

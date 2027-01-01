@@ -12,16 +12,17 @@ const plan = (id: string, name: string, updated: number) => ({
 /** A signed-in account holding two readable projects, one of them raw, and one damaged document. */
 const account = {
   fails: false,
+  gate: null as Promise<void> | null,
   sets: [] as { path: string; value: Record<string, unknown> }[],
   deleted: [] as string[],
   uploads: 0,
 };
 const db = {
   doc: (path: string) => ({
-    set: (value: Record<string, unknown>) => {
-      if (account.fails) return Promise.reject(new Error('offline'));
+    set: async (value: Record<string, unknown>) => {
+      if (account.fails) throw new Error('offline');
       account.sets.push({ path, value });
-      return Promise.resolve();
+      if (account.gate) await account.gate;
     },
     delete: () => {
       account.deleted.push(path);
@@ -108,12 +109,40 @@ describe('LPP-T-APP-ACC projects in the Claude account', () => {
     expect(saved.views.map((v) => v.asset)).toEqual([undefined, 'asset1']);
   });
 
-  test('LPP-T-APP-ACC-005 deleting a project also deletes the account copy', async () => {
+  test('LPP-T-APP-ACC-005 deleting while a save runs removes the confirmed project', async () => {
+    let release!: () => void;
+    account.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const before = account.sets.length;
+
+    q('[data-tab="gear"]').click();
+    const name = q<HTMLInputElement>('#pName');
+    name.value = 'Slow save';
+    name.dispatchEvent(new Event('change', { bubbles: true }));
+    await expect.poll(() => account.sets.length, { timeout: 3000 }).toBeGreaterThan(before);
+
+    const select = q<HTMLSelectElement>('#projSel');
+    select.value = 'older';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await sleep(100);
+
     q('#delProj').click();
     q('#delProj').click();
-    await until(said).toBe('Project deleted');
+    await sleep(100);
+
+    release();
+    account.gate = null;
+
+    await until(() => account.deleted[0]).toBe('data/users/u1/newest');
     expect(account.deleted).toEqual(['data/users/u1/newest']);
-    // The list is refreshed after the message.
     await until(() => q<HTMLSelectElement>('#projSel').selectedOptions[0]?.text).toBe('Older plan');
+  });
+
+  test('LPP-T-APP-ACC-006 deleting a project also deletes the account copy', async () => {
+    q('#delProj').click();
+    q('#delProj').click();
+    await until(() => account.deleted.length).toBe(2);
+    expect(account.deleted).toEqual(['data/users/u1/newest', 'data/users/u1/older']);
   });
 });
