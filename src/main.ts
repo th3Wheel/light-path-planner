@@ -231,12 +231,22 @@ async function save(p: Project): Promise<void> {
   showProjList(p.id);
 }
 async function flush(): Promise<void> {
-  if (saveTimer && P) {
-    clearTimeout(saveTimer);
-    saveTimer = null;
-    await save(P);
+  for (;;) {
+    if (saveTimer && P) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      await save(P);
+    }
+    if (saving) {
+      await sleep(60);
+      continue;
+    }
+    if (dirty && P) {
+      await save(P);
+      continue;
+    }
+    return;
   }
-  while (saving) await sleep(60);
 }
 /** A project from an account document; null when it cannot be read, so one bad document is not fatal. */
 function readAccountDoc(d: { data(): unknown }): Project | null {

@@ -1,6 +1,21 @@
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { boot, installHost, q, said, sleep, until } from './boot.ts';
 
+const localProject = (id: string): Promise<{ name: string }> =>
+  new Promise((resolve, reject) => {
+    const request = indexedDB.open('light-path-planner', 1);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const get = db.transaction('projects', 'readonly').objectStore('projects').get(id);
+      get.onerror = () => reject(get.error);
+      get.onsuccess = () => {
+        db.close();
+        resolve(get.result as { name: string });
+      };
+    };
+  });
+
 const plan = (id: string, name: string, updated: number) => ({
   v: 1,
   id,
@@ -12,16 +27,17 @@ const plan = (id: string, name: string, updated: number) => ({
 /** A signed-in account holding two readable projects, one of them raw, and one damaged document. */
 const account = {
   fails: false,
+  gate: null as Promise<void> | null,
   sets: [] as { path: string; value: Record<string, unknown> }[],
   deleted: [] as string[],
   uploads: 0,
 };
 const db = {
   doc: (path: string) => ({
-    set: (value: Record<string, unknown>) => {
-      if (account.fails) return Promise.reject(new Error('offline'));
+    set: async (value: Record<string, unknown>) => {
+      if (account.fails) throw new Error('offline');
       account.sets.push({ path, value });
-      return Promise.resolve();
+      if (account.gate) await account.gate;
     },
     delete: () => {
       account.deleted.push(path);
@@ -115,5 +131,29 @@ describe('LPP-T-APP-ACC projects in the Claude account', () => {
     expect(account.deleted).toEqual(['data/users/u1/newest']);
     // The list is refreshed after the message.
     await until(() => q<HTMLSelectElement>('#projSel').selectedOptions[0]?.text).toBe('Older plan');
+  });
+
+  test('LPP-T-APP-ACC-006 an edit made while a new project waits is saved', async () => {
+    let release!: () => void;
+    account.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const before = account.sets.length;
+
+    rename('First edit');
+    await expect.poll(() => account.sets.length, { timeout: 3000 }).toBeGreaterThan(before);
+
+    q('#newProj').click();
+    await sleep(100);
+
+    rename('Edited during wait');
+    await sleep(100);
+
+    release();
+    account.gate = null;
+
+    await expect
+      .poll(async () => (await localProject('older')).name, { timeout: 3000 })
+      .toBe('Edited during wait');
   });
 });
