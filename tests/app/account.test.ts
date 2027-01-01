@@ -1,6 +1,21 @@
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { boot, installHost, q, said, sleep, until } from './boot.ts';
 
+const localProject = (id: string): Promise<{ views: { asset?: string }[] }> =>
+  new Promise((resolve, reject) => {
+    const request = indexedDB.open('light-path-planner', 1);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const get = db.transaction('projects', 'readonly').objectStore('projects').get(id);
+      get.onerror = () => reject(get.error);
+      get.onsuccess = () => {
+        db.close();
+        resolve(get.result as { views: { asset?: string }[] });
+      };
+    };
+  });
+
 const plan = (id: string, name: string, updated: number) => ({
   v: 1,
   id,
@@ -100,12 +115,14 @@ describe('LPP-T-APP-ACC projects in the Claude account', () => {
     input.files = dt.files;
     input.dispatchEvent(new Event('change', { bubbles: true }));
     await expect.poll(() => account.uploads, { timeout: 3000 }).toBe(1);
-    await savedAs('With photo', 'Saved to your Claude account');
+    await expect.poll(status, { timeout: 3000 }).toBe('Saved to your Claude account');
     expect(account.uploads).toBe(1);
     const saved = JSON.parse(String(account.sets.at(-1)?.value.json)) as {
       views: { asset?: string }[];
     };
     expect(saved.views.map((v) => v.asset)).toEqual([undefined, 'asset1']);
+    const local = await localProject('newest');
+    expect(local.views.map((v) => v.asset)).toEqual([undefined, 'asset1']);
   });
 
   test('LPP-T-APP-ACC-005 deleting a project also deletes the account copy', async () => {

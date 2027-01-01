@@ -219,8 +219,12 @@ async function save(p: Project): Promise<void> {
   saving = true;
   if (p === P) dirty = false;
   p.updated = Date.now();
-  const local = await saveLocal(p),
-    account = await saveCloud(p);
+  let local = await saveLocal(p);
+  const assetsBeforeUpload = p.views.map((v) => v.asset);
+  const account = await saveCloud(p);
+  if (p.views.some((v, i) => v.asset !== assetsBeforeUpload[i])) {
+    local = await saveLocal(p);
+  }
   saving = false;
   if (p !== P) return;
   setStatus(savedMessage(local, account));
